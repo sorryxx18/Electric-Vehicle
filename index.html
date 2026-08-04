@@ -455,17 +455,17 @@
                     <td class="text-center text-slate-400 font-mono align-middle">${i + 1}</td>
                     <td>
                         <div class="flex items-center h-full relative">
-                            <input type="text" value="${row.date}" onchange="inputData[${i}].date=this.value" placeholder="點擊選取日期">
+                            <input type="text" value="${escapeHtml(row.date)}" onchange="inputData[${i}].date=this.value" placeholder="點擊選取日期">
                             <button onclick="openCalendar(${i})" class="absolute right-0 top-0 h-full w-8 text-slate-400 hover:text-blue-600"><i class="ri-calendar-line"></i></button>
                         </div>
                         <div class="text-[10px] text-slate-400 mt-1 text-center">請填選日期</div>
                     </td>
-                    <td><input type="text" value="${row.unit}" onchange="inputData[${i}].unit=this.value" placeholder="請填寫"><div class="text-[10px] text-slate-400 mt-1 text-center">填寫單位</div></td>
-                    <td><input type="text" value="${row.loc}" onchange="inputData[${i}].loc=this.value" placeholder="請填寫"><div class="text-[10px] text-slate-400 mt-1 text-center">填寫地點</div></td>
-                    <td><input type="text" value="${row.item}" onchange="inputData[${i}].item=this.value" placeholder="請填寫"><div class="text-[10px] text-slate-400 mt-1 text-center">填寫項目</div></td>
-                    <td><input type="number" value="${row.session}" onchange="inputData[${i}].session=this.value" placeholder="0"><div class="text-[10px] text-slate-400 mt-1 text-center">填寫場次</div></td>
-                    <td><input type="number" value="${row.people}" onchange="inputData[${i}].people=this.value" placeholder="0"><div class="text-[10px] text-rose-500 mt-1 text-center font-bold">(各場次加總)</div></td>
-                    <td><input type="text" value="${row.note}" onchange="inputData[${i}].note=this.value" placeholder="選填"><div class="text-[10px] text-slate-400 mt-1 text-center">備註事項</div></td>`;
+                    <td><input type="text" value="${escapeHtml(row.unit)}" onchange="inputData[${i}].unit=this.value" placeholder="請填寫"><div class="text-[10px] text-slate-400 mt-1 text-center">填寫單位</div></td>
+                    <td><input type="text" value="${escapeHtml(row.loc)}" onchange="inputData[${i}].loc=this.value" placeholder="請填寫"><div class="text-[10px] text-slate-400 mt-1 text-center">填寫地點</div></td>
+                    <td><input type="text" value="${escapeHtml(row.item)}" onchange="inputData[${i}].item=this.value" placeholder="請填寫"><div class="text-[10px] text-slate-400 mt-1 text-center">填寫項目</div></td>
+                    <td><input type="number" value="${escapeHtml(row.session)}" onchange="inputData[${i}].session=this.value" placeholder="0"><div class="text-[10px] text-slate-400 mt-1 text-center">填寫場次</div></td>
+                    <td><input type="number" value="${escapeHtml(row.people)}" onchange="inputData[${i}].people=this.value" placeholder="0"><div class="text-[10px] text-rose-500 mt-1 text-center font-bold">(各場次加總)</div></td>
+                    <td><input type="text" value="${escapeHtml(row.note)}" onchange="inputData[${i}].note=this.value" placeholder="選填"><div class="text-[10px] text-slate-400 mt-1 text-center">備註事項</div></td>`;
                 tbody.appendChild(tr);
             });
         }
