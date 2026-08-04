@@ -334,6 +334,13 @@
     </div>
     <script>
         const $ = (s) => document.querySelector(s);
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+        function isSafeUrl(url) {
+            return typeof url === 'string' && /^https:\/\//i.test(url);
+        }
         let inputData = [], historyData = [], auditLogs={}; 
         let currentCalRow = null, selectedDates = new Set(), currentYear = 2025, currentMonth = 1;
         let currentPage = 1;
@@ -483,24 +490,33 @@
             saveAs(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), "訓練統計匯入範本.csv");
         }
 
+        // ★ 修正：CSV編碼自動偵測（UTF-8 BOM優先，否則視為舊系統匯出的Big5）
         function processCSV(input) {
             if (!input.files[0]) return;
-            Papa.parse(input.files[0], { 
-                header: true, 
-                encoding: "Big5", 
-                skipEmptyLines: true, 
-                complete: function (res) {
-                    const imp = res.data; let count = 0;
-                    imp.forEach(r => {
-                        const rowStr = JSON.stringify(r); if (rowStr.includes("總計") || rowStr.includes("合計") || rowStr.includes("範例")) return; 
-                        const get = (keys) => { for(let k of Object.keys(r)) if(keys.some(key=>k.includes(key))) return r[k]; return ''; };
-                        let cleanDate = fixYearFormat(get(['日期','Date']));
-                        inputData.push({ date: cleanDate, unit: get(['單位','Unit']), loc: get(['地點','Loc']), item: get(['項目','Item']), session: get(['場次','Session']), people: get(['人數','Peo']), note: get(['備註']) });
-                        count++;
-                    });
-                    renderInputTable(); alert(`已匯入 ${count} 筆資料`); input.value = '';
-                }
-            });
+            const file = input.files[0];
+            const bomReader = new FileReader();
+            bomReader.onload = function(e) {
+                const bytes = new Uint8Array(e.target.result);
+                const hasUtf8Bom = bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+                const encoding = hasUtf8Bom ? "UTF-8" : "Big5";
+                Papa.parse(file, {
+                    header: true,
+                    encoding: encoding,
+                    skipEmptyLines: true,
+                    complete: function (res) {
+                        const imp = res.data; let count = 0;
+                        imp.forEach(r => {
+                            const rowStr = JSON.stringify(r); if (rowStr.includes("總計") || rowStr.includes("合計") || rowStr.includes("範例")) return; 
+                            const get = (keys) => { for(let k of Object.keys(r)) if(keys.some(key=>k.includes(key))) return r[k]; return ''; };
+                            let cleanDate = fixYearFormat(get(['日期','Date']));
+                            inputData.push({ date: cleanDate, unit: get(['單位','Unit']), loc: get(['地點','Loc']), item: get(['項目','Item']), session: get(['場次','Session']), people: get(['人數','Peo']), note: get(['備註']) });
+                            count++;
+                        });
+                        renderInputTable(); alert(`已匯入 ${count} 筆資料`); input.value = '';
+                    }
+                });
+            };
+            bomReader.readAsArrayBuffer(file.slice(0, 3));
         }
 
         function getDateValue(dateStr) {
@@ -667,7 +683,7 @@
                 if(row.folderUrl) {
                     photoBtn = `
                     <div class="flex gap-2 justify-center items-center">
-                        <a href="${row.folderUrl}" target="_blank" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-emerald-700 shadow-sm" title="開啟資料夾">
+                        <a href="${isSafeUrl(row.folderUrl) ? escapeHtml(row.folderUrl) : '#'}" target="_blank" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-emerald-700 shadow-sm" title="開啟資料夾">
                             <i class="ri-folder-open-fill"></i> 已建檔
                         </a>
                         <button onclick="triggerPhotoUpload(${startIdx + i})" class="text-slate-300 hover:text-blue-500" title="加傳照片"><i class="ri-add-circle-fill text-lg"></i></button>
@@ -676,7 +692,7 @@
                     photoBtn = `<button onclick="triggerPhotoUpload(${startIdx + i})" class="text-slate-400 hover:text-blue-600 transition bg-slate-50 px-3 py-1 rounded border border-slate-200 text-xs flex items-center gap-1 mx-auto"><i class="ri-camera-line"></i> 上傳</button>`;
                 }
 
-                tr.innerHTML = `<td class="text-center text-slate-500 font-mono text-xs">${globalIndex}</td><td class="px-2">${row.date}</td><td class="px-2 text-slate-600 text-sm">${row.unit}</td><td class="px-2 text-slate-600 text-sm">${row.loc}</td><td class="px-2">${row.item}</td><td class="text-center font-bold text-blue-600">${row.session}</td><td class="text-center font-bold text-emerald-600">${row.people}</td><td class="px-2 text-xs text-slate-400">${row.note}</td><td class="text-center">${photoBtn}</td>`;
+                tr.innerHTML = `<td class="text-center text-slate-500 font-mono text-xs">${globalIndex}</td><td class="px-2">${escapeHtml(row.date)}</td><td class="px-2 text-slate-600 text-sm">${escapeHtml(row.unit)}</td><td class="px-2 text-slate-600 text-sm">${escapeHtml(row.loc)}</td><td class="px-2">${escapeHtml(row.item)}</td><td class="text-center font-bold text-blue-600">${escapeHtml(row.session)}</td><td class="text-center font-bold text-emerald-600">${escapeHtml(row.people)}</td><td class="px-2 text-xs text-slate-400">${escapeHtml(row.note)}</td><td class="text-center">${photoBtn}</td>`;
                 tbody.appendChild(tr);
             });
 
@@ -823,7 +839,7 @@
                 let cardContent = '';
                 if (item.coverUrl) {
                     cardContent = `
-                        <img src="${item.coverUrl}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110" loading="lazy">
+                        <img src="${isSafeUrl(item.coverUrl) ? escapeHtml(item.coverUrl) : ''}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110" loading="lazy">
                         ${item.folderUrl ? '<div class="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded backdrop-blur-sm"><i class="ri-image-2-line"></i> 相簿</div>' : ''}
                     `;
                 } else {
@@ -838,7 +854,7 @@
                 const card = document.createElement('div');
                 // Grid Item 樣式
                 card.className = 'gallery-card bg-white rounded-xl shadow-sm overflow-hidden border border-slate-100 cursor-pointer group hover:shadow-md';
-                card.onclick = () => { if(item.folderUrl) window.open(item.folderUrl, '_blank'); };
+                card.onclick = () => { if(isSafeUrl(item.folderUrl)) window.open(item.folderUrl, '_blank'); };
                 
                 card.innerHTML = `
                     <div class="relative overflow-hidden aspect-video bg-slate-50">
@@ -846,10 +862,10 @@
                     </div>
                     <div class="p-4 flex-1 flex flex-col justify-between">
                         <div>
-                            <h3 class="font-bold text-slate-800 line-clamp-1 mb-1 text-sm" title="${item.item}">${item.item}</h3>
+                            <h3 class="font-bold text-slate-800 line-clamp-1 mb-1 text-sm" title="${escapeHtml(item.item)}">${escapeHtml(item.item)}</h3>
                             <div class="flex justify-between items-center text-xs text-slate-500">
-                                <span><i class="ri-calendar-line"></i> ${item.date}</span>
-                                <span class="bg-slate-100 px-2 py-0.5 rounded text-[10px]">${item.unit}</span>
+                                <span><i class="ri-calendar-line"></i> ${escapeHtml(item.date)}</span>
+                                <span class="bg-slate-100 px-2 py-0.5 rounded text-[10px]">${escapeHtml(item.unit)}</span>
                             </div>
                         </div>
                     </div>
